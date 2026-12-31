@@ -3,719 +3,149 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WorldDrive 3D</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WorldDrive — Real Street Imagery</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b9d0;font-family:Arial,sans-serif}
-canvas{display:block;width:100%;height:100%;outline:none}
-#ui{position:fixed;inset:0;pointer-events:none;color:white}
-.panel{background:rgba(12,18,25,.88);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px;backdrop-filter:blur(8px);pointer-events:auto}
-#top{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start}
-#brand{font-size:19px;font-weight:900;letter-spacing:1px;white-space:nowrap}
-#searchBox{display:flex;gap:6px;flex:1;max-width:570px}
-input{min-width:0;flex:1;padding:11px;border:0;border-radius:7px;background:#fff;color:#111;font-size:14px}
-button{border:0;border-radius:7px;background:#2588e8;color:white;padding:10px 13px;font-weight:bold;cursor:pointer}
-button:active{transform:scale(.96)}
-#status{position:absolute;top:75px;left:12px;max-width:calc(100% - 24px);font-size:12px;color:#fff}
-#stats{position:absolute;right:12px;top:75px;text-align:right;font-size:13px;line-height:1.7}
-#speed{font-size:30px;font-weight:900}
-#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end}
-#help{font-size:11px;line-height:1.7;color:#ddd}
-#controls{display:flex;gap:8px;align-items:center;pointer-events:auto}
-.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:4px}
-.pad button{padding:0;font-size:19px;background:rgba(30,40,50,.85);border:1px solid #ffffff44;touch-action:none}
-.pad .up{grid-column:2}
-.pad .left{grid-column:1;grid-row:2}
-.pad .down{grid-column:2;grid-row:2}
-.pad .right{grid-column:3;grid-row:2}
-#brake{height:90px;width:60px;background:#a83232}
-#reset{background:#555}
-#loading{display:none;position:absolute;inset:0;background:#0008;align-items:center;justify-content:center;font-size:18px;font-weight:bold;pointer-events:auto}
-@media(max-width:650px){
- #top{flex-wrap:wrap}
- #brand{width:100%}
- #searchBox{max-width:none;width:100%}
- #status{top:105px}
- #stats{top:150px}
- #help{max-width:45%}
- .pad{grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,39px)}
- #brake{height:82px;width:52px}
-}
+html,body{margin:0;width:100%;height:100%;background:#101820;color:white;font-family:Arial,sans-serif}
+body{overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}
+header{background:#142632;padding:12px;z-index:2}
+h1{font-size:19px;margin:0 0 10px}
+form{display:flex;gap:7px}
+input{min-width:0;flex:1;padding:13px;border:0;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:12px 17px;background:#159b68;color:white;font-weight:bold}
+#status{margin-top:9px;padding:10px;background:#263b48;border-radius:9px;font-size:13px}
+#view{position:relative;flex:1;min-height:0;background:#080d11}
+#panorama{width:100%;height:100%;border:0;display:none;background:#111}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;line-height:1.6;color:#d9e5eb}
+#bottom{background:#142632;padding:12px;display:flex;justify-content:space-between;font-size:12px}
+a{color:#80caff}
+@media(max-width:600px){header{padding:10px}h1{font-size:17px}}
 </style>
-
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
- }
-}
-</script>
 </head>
-
 <body>
-<div id="ui">
- <div id="top">
-  <div id="brand">🌍 WORLDDRIVE</div>
-  <div id="searchBox" class="panel">
-   <input id="place" placeholder="Search any town, suburb or address..." value="Mandurah, Western Australia">
-   <button id="search">GO</button>
-  </div>
- </div>
+<div id="app">
+<header>
+<h1>🌍 WORLDDRIVE — REAL STREET IMAGERY</h1>
+<form id="search">
+<input id="place" value="Mandurah, Western Australia" placeholder="Search a town or address">
+<button type="submit">GO</button>
+</form>
+<div id="status">Ready. Search for real street-level photographs.</div>
+</header>
 
- <div id="status" class="panel">Starting 3D world...</div>
+<main id="view">
+<div id="empty">
+<div>
+<strong>Explore real streets</strong><br>
+Search a location to find public street-level photographs.<br>
+No generated buildings or fake scenery.
+</div>
+</div>
+<iframe id="panorama" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+</main>
 
- <div id="stats" class="panel">
-  <div id="speed">0 <small style="font-size:13px">KM/H</small></div>
-  <div id="gear">GEAR: 1</div>
-  <div id="location">DEMO WORLD</div>
- </div>
-
- <div id="bottom">
-  <div id="help" class="panel">
-   WASD / ARROWS — DRIVE<br>
-   MOUSE OR TOUCH — LOOK AROUND<br>
-   R — RESET CAR
-  </div>
-  <div id="controls">
-   <div class="pad">
-    <button class="up" data-key="w">▲</button>
-    <button class="left" data-key="a">◀</button>
-    <button class="down" data-key="s">▼</button>
-    <button class="right" data-key="d">▶</button>
-   </div>
-   <button id="brake" data-key=" " >BRAKE</button>
-  </div>
- </div>
- <div id="loading">LOADING LOCATION...</div>
+<footer id="bottom">
+<span>Free public imagery</span>
+<a href="https://explore.panoramax.fr/" target="_blank">Panoramax</a>
+</footer>
 </div>
 
-<script type="module">
-import * as THREE from 'three';
+<script>
+const statusBox=document.getElementById('status');
+const empty=document.getElementById('empty');
+const frame=document.getElementById('panorama');
 
-const statusEl=document.getElementById('status');
-const speedEl=document.getElementById('speed');
-const locationEl=document.getElementById('location');
-const loadingEl=document.getElementById('loading');
-
-function status(t){statusEl.textContent=t}
-
-let scene,camera,renderer,car;
-let worldGroup;
-let roadMaterials=[];
-let keys={};
-let speed=0;
-let steering=0;
-let carYaw=0;
-let cameraYaw=0;
-let cameraPitch=.20;
-let cameraDistance=10;
-let lastTime=performance.now();
-let dragging=false;
-let lastPointer={x:0,y:0};
-let currentLocation='DEMO WORLD';
-let worldReady=false;
-
-const clock=new THREE.Clock();
-
-try{
- init();
- buildDemoWorld();
- animate();
- status('3D world ready. Drive around or search for a real location.');
-}catch(e){
- status('3D startup error: '+e.message);
- console.error(e);
+function status(message){
+ statusBox.textContent=message;
 }
 
-function init(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x9bc4dd);
- scene.fog=new THREE.Fog(0x9bc4dd,100,650);
+async function searchPlace(event){
+ event.preventDefault();
 
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,2000);
- camera.position.set(0,7,12);
-
- renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
- renderer.shadowMap.enabled=true;
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1;
- document.body.insertBefore(renderer.domElement,document.body.firstChild);
-
- const hemi=new THREE.HemisphereLight(0xddeeff,0x77705d,2.0);
- scene.add(hemi);
-
- const sun=new THREE.DirectionalLight(0xfff1d6,2.5);
- sun.position.set(-80,120,70);
- sun.castShadow=true;
- sun.shadow.mapSize.set(2048,2048);
- sun.shadow.camera.left=-150;
- sun.shadow.camera.right=150;
- sun.shadow.camera.top=150;
- sun.shadow.camera.bottom=-150;
- scene.add(sun);
-
- worldGroup=new THREE.Group();
- scene.add(worldGroup);
-
- createCar();
- window.addEventListener('resize',onResize);
- setupControls();
-}
-
-function onResize(){
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-}
-
-function mat(color,roughness=.85){
- return new THREE.MeshStandardMaterial({color,roughness});
-}
-
-const materials={
- grass:mat(0x66834c),
- road:mat(0x333638),
- road2:mat(0x414447),
- concrete:mat(0xb7b3a7),
- white:mat(0xe9e5d8),
- yellow:mat(0xe6c54c),
- brick:mat(0x9b6951),
- roof:mat(0x484747),
- glass:new THREE.MeshStandardMaterial({color:0x263e4c,roughness:.25,metalness:.15}),
- tree:mat(0x315c32),
- trunk:mat(0x62452c)
-};
-
-function box(parent,x,y,z,sx,sy,sz,material){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
- return mesh;
-}
-
-function createGround(){
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),materials.grass);
- ground.rotation.x=-Math.PI/2;
- ground.position.y=-.13;
- ground.receiveShadow=true;
- worldGroup.add(ground);
-}
-
-function createRoadSegment(x1,z1,x2,z2,width=9){
- const dx=x2-x1,dz=z2-z1;
- const length=Math.sqrt(dx*dx+dz*dz);
- if(length<.1)return;
- const angle=Math.atan2(dx,dz);
- const road=box(worldGroup,(x1+x2)/2,.015,(z1+z2)/2,width,.12,length,materials.road);
- road.rotation.y=angle;
-
- // Road edge lines
- for(const side of [-1,1]){
-  const offset=side*(width/2-.22);
-  const lx=(x1+x2)/2+Math.cos(angle)*offset;
-  const lz=(z1+z2)/2-Math.sin(angle)*offset;
-  const line=box(worldGroup,lx,.085,lz,.10,.025,length,materials.white);
-  line.rotation.y=angle;
- }
-
- // Dashed centre markings
- const count=Math.floor(length/8);
- for(let i=0;i<count;i++){
-  const t=(i+.5)/count;
-  const mx=x1+dx*t,mz=z1+dz*t;
-  const dash=box(worldGroup,mx,.09,mz,.13,.025,2.8,materials.yellow);
-  dash.rotation.y=angle;
- }
-}
-
-function createSidewalk(x,z,width,depth){
- box(worldGroup,x,.04,z,width,.17,depth,materials.concrete);
-}
-
-function createHouse(x,z,rotation=0,style=0){
- const g=new THREE.Group();
- g.position.set(x,0,z);
- g.rotation.y=rotation;
- worldGroup.add(g);
-
- const width=7+Math.random()*4;
- const depth=7+Math.random()*5;
- const height=3.5+Math.random()*1.7;
- const wallMats=[materials.brick,mat(0xd0c5ad),mat(0xc4b9a3),mat(0xaaa49a),mat(0xb6a18b)];
- const wall=wallMats[Math.floor(Math.random()*wallMats.length)];
-
- box(g,0,height/2,0,width,height,depth,wall);
-
- // Roof, ridge and two sloped roof surfaces
- const roofMat=style%2?mat(0x51413b):materials.roof;
- const roofHeight=2.0;
- const roof1=box(g,0,height+roofHeight/2,0,width+1,.22,depth+1,roofMat);
- roof1.rotation.x=.0;
-
- // Gable-like pitched roof triangles
- const shape=new THREE.Shape();
- shape.moveTo(-width/2-.5,0);
- shape.lineTo(width/2+.5,0);
- shape.lineTo(0,roofHeight);
- shape.closePath();
- const geo=new THREE.ExtrudeGeometry(shape,{depth:depth+1,bevelEnabled:false});
- const roofG=new THREE.Mesh(geo,roofMat);
- roofG.position.set(0,height,-depth/2-.5);
- roofG.castShadow=true;
- g.add(roofG);
-
- // Front door
- box(g,0,1.0,depth/2+.035,.95,2,.12,mat(0x58402c));
-
- // Windows
- for(const side of [-1,1]){
-  box(g,side*width*.27,height*.62,depth/2+.06,1.35,1.05,.08,materials.glass);
-  box(g,side*width*.27,height*.62,depth/2+.12,1.43,.07,.04,materials.white);
-  box(g,side*width*.27,height*.62,depth/2+.12,.07,1.12,.04,materials.white);
- }
-
- // Garage
- box(g,0,1.25,-depth/2-.06,width*.48,2.4,.12,mat(0xb5b6b1));
-
- // Driveway
- const drive=box(g,0,.015,depth/2+3,width*.75,.07,6,materials.concrete);
- drive.receiveShadow=true;
-
- // Small front garden
- box(g,-width*.43,.13,depth/2+3.7,2,.25,2.5,materials.grass);
- return g;
-}
-
-function createTree(x,z,scale=1){
- const g=new THREE.Group();
- g.position.set(x,0,z);
- worldGroup.add(g);
- const trunk= new THREE.Mesh(new THREE.CylinderGeometry(.17*scale,.25*scale,2.1*scale,7),materials.trunk);
- trunk.position.y=1.05*scale;
- trunk.castShadow=true;
- g.add(trunk);
-
- const greens=[0x315c32,0x3d7139,0x527b3d,0x294f31];
- for(let i=0;i<3;i++){
-  const crown=new THREE.Mesh(
-   new THREE.IcosahedronGeometry((1.2-i*.12)*scale,1),
-   mat(greens[Math.floor(Math.random()*greens.length)])
-  );
-  crown.position.set((Math.random()-.5)*.4,2.3*scale+i*.65*scale,(Math.random()-.5)*.4);
-  crown.castShadow=true;
-  g.add(crown);
- }
-}
-
-function createStreetLight(x,z){
- const pole=box(worldGroup,x,2.5,z,.12,5,.12,mat(0x55585a));
- box(worldGroup,x+.7,4.9,z,.12,.12,1.4,mat(0x55585a));
- box(worldGroup,x+1.25,4.8,z,.55,.16,.35,mat(0xffe5a4));
-}
-
-function clearWorld(){
- while(worldGroup.children.length){
-  const obj=worldGroup.children.pop();
-  obj.traverse?.(child=>{
-   if(child.geometry)child.geometry.dispose();
-  });
- }
-}
-
-function buildDemoWorld(){
- clearWorld();
- createGround();
-
- // Main road and side streets
- createRoadSegment(-10,-240,-10,240,10);
- createRoadSegment(-240,0,240,0,9);
- createRoadSegment(-150,-100,150,-100,8);
- createRoadSegment(-150,100,150,100,8);
-
- // Sidewalks
- for(let z=-230;z<=230;z+=20){
-  createSidewalk(-17,z,2,16);
-  createSidewalk(-3,z,2,16);
- }
- for(let x=-230;x<=230;x+=20){
-  createSidewalk(x,-7,16,2);
-  createSidewalk(x,7,16,2);
- }
-
- // Houses on both sides of main streets
- for(let z=-220;z<=220;z+=27){
-  if(Math.abs(z)<18)continue;
-  createHouse(-29,z,Math.PI/2,Math.floor(Math.random()*3));
-  createHouse(9,z,Math.PI/2,Math.floor(Math.random()*3));
-  createTree(-18,z+9,.8+Math.random()*.4);
-  createTree(18,z-9,.8+Math.random()*.4);
- }
- for(let x=-220;x<=220;x+=32){
-  if(Math.abs(x)<20)continue;
-  createHouse(x,-27,0,Math.floor(Math.random()*3));
-  createHouse(x,27,Math.PI,Math.floor(Math.random()*3));
-  createTree(x+12,-17,1);
-  createTree(x-12,17,.9);
- }
-
- for(let z=-200;z<200;z+=55){
-  createStreetLight(-16,z);
-  createStreetLight(16,z);
- }
-
- // Roadside vegetation and extra detail
- for(let i=0;i<100;i++){
-  const x=(Math.random()-.5)*280;
-  const z=(Math.random()-.5)*400;
-  if(Math.abs(x+10)<17||Math.abs(z)<15)continue;
-  createTree(x,z,.65+Math.random()*.65);
- }
-
- // Distant skyline
- for(let i=0;i<30;i++){
-  const x=(Math.random()-.5)*600;
-  const z=(Math.random()-.5)*600;
-  if(Math.abs(x)<100&&Math.abs(z)<100)continue;
-  const h=8+Math.random()*25;
-  const building=box(worldGroup,x,h/2,z,8+Math.random()*12,h,8+Math.random()*12,mat(0x9a9a91));
-  building.castShadow=false;
- }
-
- worldReady=true;
- resetCar();
-}
-
-function createCar(){
- car=new THREE.Group();
- scene.add(car);
-
- const bodyMat=mat(0xb92520,.38);
- const dark=mat(0x171a1d,.35);
- const chrome=mat(0x9a9fa2,.3);
- const windowMat=new THREE.MeshStandardMaterial({color:0x182d3b,metalness:.3,roughness:.2});
-
- // Main car body
- box(car,0,.75,0,2.05,.65,4.2,bodyMat);
- box(car,0,1.3,-.35,1.75,.85,2.15,bodyMat);
-
- // Bonnet
- box(car,0,1.05,1.2,1.9,.3,1.25,bodyMat);
-
- // Windscreen and windows
- const wind=box(car,0,1.48,.73,1.55,.62,.06,windowMat);
- wind.rotation.x=-.3;
- box(car,0,1.48,-1.15,1.5,.62,.06,windowMat);
-
- for(const side of [-1,1]){
-  box(car,side*.9,1.45,-.35,.06,.55,1.3,windowMat);
-  box(car,side*1.02,.65,-.2,.12,.12,3.5,chrome);
-  // Wheels
-  for(const z of [-1.35,1.35]){
-   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),dark);
-   wheel.rotation.z=Math.PI/2;
-   wheel.position.set(side*1.05,.45,z);
-   wheel.castShadow=true;
-   car.add(wheel);
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,16),chrome);
-   hub.rotation.z=Math.PI/2;
-   hub.position.set(side*1.05,.45,z);
-   car.add(hub);
-  }
-  // Mirrors
-  box(car,side*1.08,1.22,.45,.25,.16,.3,dark);
- }
-
- // Headlights and tail lights
- for(const side of [-1,1]){
-  box(car,side*.72,1.0,2.12,.42,.2,.08,mat(0xfff2c2));
-  box(car,side*.72,1.0,-2.12,.42,.2,.08,mat(0xb50d0d));
- }
-
- // Bumpers
- box(car,0,.55,2.16,2.1,.18,.16,chrome);
- box(car,0,.55,-2.16,2.1,.18,.16,chrome);
-}
-
-function resetCar(){
- car.position.set(0,0,0);
- carYaw=0;
- speed=0;
- steering=0;
- cameraYaw=0;
- cameraPitch=.2;
- cameraDistance=10;
-}
-
-function setupControls(){
- window.addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase();
-  keys[k]=true;
-  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
-  if(k==='r')resetCar();
- });
- window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
- window.addEventListener('blur',()=>keys={});
-
- document.querySelectorAll('[data-key]').forEach(btn=>{
-  const key=btn.dataset.key;
-  const down=e=>{e.preventDefault();keys[key]=true};
-  const up=e=>{e.preventDefault();keys[key]=false};
-  btn.addEventListener('pointerdown',down);
-  btn.addEventListener('pointerup',up);
-  btn.addEventListener('pointerleave',up);
-  btn.addEventListener('pointercancel',up);
- });
-
- renderer.domElement.addEventListener('pointerdown',e=>{
-  dragging=true;
-  lastPointer={x:e.clientX,y:e.clientY};
-  renderer.domElement.setPointerCapture(e.pointerId);
- });
- renderer.domElement.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  const dx=e.clientX-lastPointer.x;
-  const dy=e.clientY-lastPointer.y;
-  cameraYaw-=dx*.005;
-  cameraPitch=Math.max(-.05,Math.min(.85,cameraPitch+dy*.003));
-  lastPointer={x:e.clientX,y:e.clientY};
- });
- renderer.domElement.addEventListener('pointerup',()=>dragging=false);
- renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
-
- renderer.domElement.addEventListener('wheel',e=>{
-  cameraDistance=Math.max(5,Math.min(25,cameraDistance+e.deltaY*.01));
- });
-
- document.getElementById('search').addEventListener('click',loadLocation);
- document.getElementById('place').addEventListener('keydown',e=>{
-  if(e.key==='Enter')loadLocation();
- });
-}
-
-function updateCar(dt){
- const forward=keys.w||keys.arrowup;
- const reverse=keys.s||keys.arrowdown;
- const left=keys.a||keys.arrowleft;
- const right=keys.d||keys.arrowright;
- const brake=keys[' '];
-
- if(forward)speed+=17*dt;
- if(reverse)speed-=14*dt;
- if(brake)speed*=Math.pow(.04,dt);
- if(!forward&&!reverse)speed*=Math.pow(.985,dt);
-
- speed=Math.max(-13,Math.min(42,speed));
-
- const steeringInput=(left?1:0)-(right?1:0);
- steering=THREE.MathUtils.damp(steering,steeringInput,5,dt);
-
- const speedFactor=Math.min(1,Math.abs(speed)/5);
- carYaw+=steering*1.7*speedFactor*dt*Math.sign(speed||1);
-
- car.position.x+=Math.sin(carYaw)*speed*dt;
- car.position.z+=Math.cos(carYaw)*speed*dt;
- car.rotation.y=carYaw;
-
- // Keep car above ground
- car.position.y=0;
-
- const kmh=Math.round(Math.abs(speed)*3.6);
- speedEl.innerHTML=kmh+' <small style="font-size:13px">KM/H</small>';
- document.getElementById('gear').textContent=speed<-.2?'REVERSE':speed<1?'GEAR: 1':kmh<35?'GEAR: 1':kmh<75?'GEAR: 2':'GEAR: 3';
-}
-
-function updateCamera(dt){
- const target=new THREE.Vector3(car.position.x,1.3,car.position.z);
- const angle=carYaw+cameraYaw;
- const horizontal=Math.cos(cameraPitch)*cameraDistance;
- const desired=new THREE.Vector3(
-  target.x-Math.sin(angle)*horizontal,
-  target.y+Math.sin(cameraPitch)*cameraDistance+1,
-  target.z-Math.cos(angle)*horizontal
- );
- camera.position.lerp(desired,1-Math.pow(.001,dt));
- camera.lookAt(target);
-}
-
-function animate(){
- requestAnimationFrame(animate);
- const now=performance.now();
- const dt=Math.min(.04,(now-lastTime)/1000);
- lastTime=now;
- if(worldReady){
-  updateCar(dt);
-  updateCamera(dt);
- }
- renderer.render(scene,camera);
-}
-
-// REAL MAP LOADING
-async function loadLocation(){
  const query=document.getElementById('place').value.trim();
  if(!query)return;
- loadingEl.style.display='flex';
- status('Finding location...');
+
+ frame.style.display='none';
+ empty.style.display='flex';
+ empty.textContent='Finding location…';
+ status('Searching for '+query);
+
  try{
-  const geoUrl='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(query);
-  const geoResponse=await fetch(geoUrl,{headers:{'Accept':'application/json'}});
-  if(!geoResponse.ok)throw new Error('Location search failed');
-  const geo=await geoResponse.json();
-  if(!geo.length)throw new Error('Location not found. Try a suburb or town name.');
+  const geoURL='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(query);
+  const response=await fetch(geoURL,{
+   headers:{Accept:'application/json'}
+  });
 
-  const lat=Number(geo[0].lat);
-  const lon=Number(geo[0].lon);
-  currentLocation=geo[0].display_name.split(',').slice(0,3).join(',');
-  locationEl.textContent=currentLocation;
+  if(!response.ok)throw Error('Location search failed: '+response.status);
 
-  status('Found '+currentLocation+'. Loading nearby roads and buildings...');
-  await loadOSM(lat,lon);
-  status('Map loaded. Drive freely through the area. Missing details are filled with generated scenery.');
- }catch(e){
-  console.error(e);
-  status('Map could not load: '+e.message+'. The 3D demo world is still playable.');
- }finally{
-  loadingEl.style.display='none';
+  const places=await response.json();
+  if(!places.length)throw Error('Location not found.');
+
+  const place=places[0];
+  const lat=Number(place.lat);
+  const lon=Number(place.lon);
+
+  status('Checking real Panoramax photo coverage…');
+
+  const params=new URLSearchParams({
+   place_position:lon+','+lat,
+   place_distance:'0-5000',
+   limit:'30'
+  });
+
+  const apiURL='https://api.panoramax.xyz/api/search?'+params;
+
+  const photosResponse=await fetch(apiURL,{
+   headers:{Accept:'application/geo+json'}
+  });
+
+  if(!photosResponse.ok){
+   throw Error('Panoramax returned HTTP '+photosResponse.status);
+  }
+
+  const results=await photosResponse.json();
+  const photos=results.features||[];
+
+  if(!photos.length){
+   throw Error('No public Panoramax photographs found within 5 km. Try another nearby location.');
+  }
+
+  // Open the actual Panoramax photo record, not a generated scene.
+  const photo=photos[0];
+  const photoURL='https://api.panoramax.xyz/api/pictures/'+encodeURIComponent(photo.id)+'/';
+
+  frame.src=photoURL;
+  frame.style.display='block';
+  empty.style.display='none';
+
+  status('Found '+photos.length+' real street photographs near '+place.display_name+'.');
+
+ }catch(error){
+  console.error(error);
+  frame.style.display='none';
+  empty.style.display='flex';
+  empty.innerHTML=
+   '<div><strong>No street imagery loaded</strong><br>'+
+   escapeHTML(error.message)+
+   '<br><br><a href="https://explore.panoramax.fr/" target="_blank">Browse Panoramax directly</a>'+
+   '</div>';
+  status('Search failed: '+error.message);
  }
 }
 
-async function loadOSM(lat,lon){
- const radius=650;
- const dLat=radius/111000;
- const dLon=radius/(111000*Math.cos(lat*Math.PI/180));
- const south=lat-dLat,north=lat+dLat,west=lon-dLon,east=lon+dLon;
-
- const query=`
- [out:json][timeout:25];
- (
-  way["highway"~"^(primary|secondary|tertiary|residential|unclassified|service|living_street|road)$"](${south},${west},${north},${east});
-  way["building"](${south},${west},${north},${east});
- );
- out body;
- >;
- out skel qt;
- `;
-
- const endpoints=[
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
- ];
- let data=null;
- let lastError=null;
-
- for(const endpoint of endpoints){
-  try{
-   const response=await fetch(endpoint,{
-    method:'POST',
-    headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body:'data='+encodeURIComponent(query)
-   });
-   if(!response.ok)throw new Error('Map server returned '+response.status);
-   data=await response.json();
-   break;
-  }catch(e){lastError=e}
- }
- if(!data)throw lastError||new Error('Map data unavailable');
-
- const nodes=new Map();
- const ways=[];
- for(const el of data.elements){
-  if(el.type==='node')nodes.set(el.id,{lat:el.lat,lon:el.lon});
-  if(el.type==='way')ways.push(el);
- }
-
- clearWorld();
- createGround();
-
- function convert(node){
-  return {
-   x:(node.lon-lon)*111320*Math.cos(lat*Math.PI/180),
-   z:-(node.lat-lat)*110540
-  };
- }
-
- // Build roads from actual map geometry
- let roadCount=0,buildingCount=0;
- for(const way of ways){
-  if(!way.nodes||way.nodes.length<2)continue;
-  const highway=way.tags?.highway;
-  const building=way.tags?.building;
-
-  if(highway){
-   const points=way.nodes.map(id=>nodes.get(id)).filter(Boolean).map(convert);
-   if(points.length<2)continue;
-   const width=highway==='primary'?12:
-    highway==='secondary'?10:
-    highway==='tertiary'?8:
-    highway==='service'?5:7;
-
-   for(let i=0;i<points.length-1;i++){
-    createRoadSegment(points[i].x,points[i].z,points[i+1].x,points[i+1].z,width);
-   }
-   roadCount++;
-  }
-
-  if(building){
-   const points=way.nodes.map(id=>nodes.get(id)).filter(Boolean).map(convert);
-   if(points.length<4)continue;
-   const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,z:a.z+p.z/points.length}),{x:0,z:0});
-   const shape=new THREE.Shape();
-   shape.moveTo(points[0].x-center.x,-(points[0].z-center.z));
-   for(let i=1;i<points.length;i++){
-    shape.lineTo(points[i].x-center.x,-(points[i].z-center.z));
-   }
-   shape.closePath();
-
-   const height=Number(way.tags['building:levels']||0)*3||3.5+Math.random()*3;
-   const geo=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
-   const colors=[0xb8aa96,0xc6b9a5,0xaaa69d,0x967e69,0xd0c8b8];
-   const mesh=new THREE.Mesh(geo,mat(colors[Math.floor(Math.random()*colors.length)]));
-   mesh.rotation.x=-Math.PI/2;
-   mesh.position.set(center.x,0,center.z);
-   mesh.castShadow=true;
-   mesh.receiveShadow=true;
-   worldGroup.add(mesh);
-   buildingCount++;
-  }
- }
-
- // Add generated trees around the real map to fill empty spaces
- for(let i=0;i<130;i++){
-  const x=(Math.random()-.5)*1000;
-  const z=(Math.random()-.5)*1000;
-  createTree(x,z,.65+Math.random()*.6);
- }
-
- // Add road-edge grass and distant terrain
- const grass=mat(0x718c55);
- for(let i=0;i<100;i++){
-  const x=(Math.random()-.5)*1000;
-  const z=(Math.random()-.5)*1000;
-  if(Math.random()>.5)continue;
-  box(worldGroup,x,.02,z,3,.1,3,grass);
- }
-
- car.position.set(0,0,0);
- carYaw=0;
- speed=0;
- cameraYaw=0;
- cameraPitch=.2;
- cameraDistance=11;
- worldReady=true;
- locationEl.textContent=currentLocation;
- status('Loaded '+roadCount+' real road sections and '+buildingCount+' building footprints. Map data © OpenStreetMap contributors.');
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,char=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ })[char]);
 }
 
-// Start with a visible world before searching
-locationEl.textContent='DEMO WORLD';
+document.getElementById('search').addEventListener('submit',searchPlace);
 </script>
 </body>
 </html>
