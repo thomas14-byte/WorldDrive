@@ -3,149 +3,98 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WorldDrive — Real Street Imagery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>WorldDrive</title>
+
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;background:#101820;color:white;font-family:Arial,sans-serif}
-body{overflow:hidden}
+html,body{
+ margin:0;width:100%;height:100%;
+ overflow:hidden;background:#142632;
+ font-family:Arial,sans-serif;color:white;
+}
 #app{height:100dvh;display:flex;flex-direction:column}
-header{background:#142632;padding:12px;z-index:2}
-h1{font-size:19px;margin:0 0 10px}
-form{display:flex;gap:7px}
-input{min-width:0;flex:1;padding:13px;border:0;border-radius:9px;font-size:16px}
-button{border:0;border-radius:9px;padding:12px 17px;background:#159b68;color:white;font-weight:bold}
-#status{margin-top:9px;padding:10px;background:#263b48;border-radius:9px;font-size:13px}
-#view{position:relative;flex:1;min-height:0;background:#080d11}
-#panorama{width:100%;height:100%;border:0;display:none;background:#111}
-#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;line-height:1.6;color:#d9e5eb}
-#bottom{background:#142632;padding:12px;display:flex;justify-content:space-between;font-size:12px}
-a{color:#80caff}
-@media(max-width:600px){header{padding:10px}h1{font-size:17px}}
+header{padding:12px;background:#142632}
+h1{font-size:20px;margin:0 0 9px}
+#status{
+ background:#263b48;padding:9px 12px;
+ border-radius:8px;font-size:13px;
+}
+#viewer{
+ flex:1;min-height:0;width:100%;
+ display:block;background:#111;
+}
+pnx-viewer{
+ display:block;width:100%;height:100%;
+}
+footer{
+ background:#142632;padding:9px 12px;
+ font-size:12px;color:#cbd9df;
+ display:flex;justify-content:space-between;
+}
+a{color:#8bd0ff}
 </style>
+
+<!-- Official Panoramax viewer -->
+<script
+ src="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@5.0.0/build/cjs/index.js">
+</script>
 </head>
+
 <body>
 <div id="app">
+
 <header>
-<h1>🌍 WORLDDRIVE — REAL STREET IMAGERY</h1>
-<form id="search">
-<input id="place" value="Mandurah, Western Australia" placeholder="Search a town or address">
-<button type="submit">GO</button>
-</form>
-<div id="status">Ready. Search for real street-level photographs.</div>
+ <h1>🌍 WORLDDRIVE</h1>
+ <div id="status">
+  Loading official Panoramax street imagery…
+ </div>
 </header>
 
-<main id="view">
-<div id="empty">
-<div>
-<strong>Explore real streets</strong><br>
-Search a location to find public street-level photographs.<br>
-No generated buildings or fake scenery.
-</div>
-</div>
-<iframe id="panorama" allow="fullscreen; accelerometer; gyroscope" allowfullscreen></iframe>
+<main id="viewer">
+
+ <pnx-viewer
+  id="panoramax"
+  endpoint="https://api.panoramax.xyz/api"
+  focus="pic"
+  geocoder="nominatim"
+  lang="en"
+  style="width:100%;height:100%;"
+ >
+ </pnx-viewer>
+
 </main>
 
-<footer id="bottom">
-<span>Free public imagery</span>
-<a href="https://explore.panoramax.fr/" target="_blank">Panoramax</a>
+<footer>
+ <span>Real public street photographs</span>
+ <a href="https://explore.panoramax.fr/" target="_blank">
+  Panoramax
+ </a>
 </footer>
+
 </div>
 
 <script>
-const statusBox=document.getElementById('status');
-const empty=document.getElementById('empty');
-const frame=document.getElementById('panorama');
+const viewer=document.getElementById('panoramax');
+const status=document.getElementById('status');
 
-function status(message){
- statusBox.textContent=message;
-}
+viewer.addEventListener('ready',()=>{
+ status.textContent=
+ 'Panoramax ready. Search for a location using the viewer map.';
+});
 
-async function searchPlace(event){
- event.preventDefault();
+viewer.addEventListener('broken',()=>{
+ status.textContent=
+ 'The imagery viewer could not load. Check your internet connection.';
+});
 
- const query=document.getElementById('place').value.trim();
- if(!query)return;
-
- frame.style.display='none';
- empty.style.display='flex';
- empty.textContent='Finding location…';
- status('Searching for '+query);
-
- try{
-  const geoURL='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(query);
-  const response=await fetch(geoURL,{
-   headers:{Accept:'application/json'}
-  });
-
-  if(!response.ok)throw Error('Location search failed: '+response.status);
-
-  const places=await response.json();
-  if(!places.length)throw Error('Location not found.');
-
-  const place=places[0];
-  const lat=Number(place.lat);
-  const lon=Number(place.lon);
-
-  status('Checking real Panoramax photo coverage…');
-
-  const params=new URLSearchParams({
-   place_position:lon+','+lat,
-   place_distance:'0-5000',
-   limit:'30'
-  });
-
-  const apiURL='https://api.panoramax.xyz/api/search?'+params;
-
-  const photosResponse=await fetch(apiURL,{
-   headers:{Accept:'application/geo+json'}
-  });
-
-  if(!photosResponse.ok){
-   throw Error('Panoramax returned HTTP '+photosResponse.status);
-  }
-
-  const results=await photosResponse.json();
-  const photos=results.features||[];
-
-  if(!photos.length){
-   throw Error('No public Panoramax photographs found within 5 km. Try another nearby location.');
-  }
-
-  // Open the actual Panoramax photo record, not a generated scene.
-  const photo=photos[0];
-  const photoURL='https://api.panoramax.xyz/api/pictures/'+encodeURIComponent(photo.id)+'/';
-
-  frame.src=photoURL;
-  frame.style.display='block';
-  empty.style.display='none';
-
-  status('Found '+photos.length+' real street photographs near '+place.display_name+'.');
-
- }catch(error){
-  console.error(error);
-  frame.style.display='none';
-  empty.style.display='flex';
-  empty.innerHTML=
-   '<div><strong>No street imagery loaded</strong><br>'+
-   escapeHTML(error.message)+
-   '<br><br><a href="https://explore.panoramax.fr/" target="_blank">Browse Panoramax directly</a>'+
-   '</div>';
-  status('Search failed: '+error.message);
+setTimeout(()=>{
+ if(!customElements.get('pnx-viewer')){
+  status.textContent=
+  'Panoramax library failed to load. Reload the page and try again.';
  }
-}
-
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,char=>({
-  '&':'&amp;',
-  '<':'&lt;',
-  '>':'&gt;',
-  '"':'&quot;',
-  "'":'&#39;'
- })[char]);
-}
-
-document.getElementById('search').addEventListener('submit',searchPlace);
+},10000);
 </script>
+
 </body>
 </html>
