@@ -3,292 +3,327 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>WorldDrive</title>
+
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:white;font-family:Arial,sans-serif}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
 #game{position:absolute;inset:0}
 canvas{display:block}
-#top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:5;align-items:center}
-.panel{background:#111d;border:1px solid #ffffff30;border-radius:10px;padding:10px}
-#search{display:flex;gap:6px;flex:1;max-width:520px}
-input{min-width:0;flex:1;background:#222;color:white;border:1px solid #555;border-radius:7px;padding:11px;font-size:15px}
-button{background:#2878e8;color:white;border:0;border-radius:7px;padding:10px 13px;font-size:14px;font-weight:bold;cursor:pointer}
-button:active{background:#1553a8}
-#status{font-size:12px;color:#ddd;max-width:240px}
-#stats{position:absolute;top:68px;left:10px;z-index:4;line-height:1.7;font-size:13px}
-#viewerWrap{position:absolute;right:10px;top:68px;width:min(42vw,480px);height:min(34vh,270px);z-index:3;background:#111;border:1px solid #ffffff55;border-radius:10px;overflow:hidden}
-#viewer{width:100%;height:100%;border:0}
-#viewerLabel{position:absolute;bottom:0;left:0;right:0;padding:6px;background:#000b;font-size:11px;pointer-events:none}
-#bottom{position:absolute;bottom:15px;left:0;right:0;display:flex;justify-content:center;gap:12px;z-index:5;pointer-events:none}
-.control{pointer-events:auto;width:66px;height:66px;border-radius:50%;font-size:26px;background:#202b3ddd;border:2px solid #ffffff66;touch-action:none}
-#hint{position:absolute;bottom:92px;left:0;right:0;text-align:center;color:#ddd;font-size:12px;text-shadow:0 1px 3px black;pointer-events:none}
-#toggle{position:absolute;right:10px;bottom:15px;z-index:5}
+#top{position:absolute;top:10px;left:10px;z-index:10;display:flex;gap:8px;align-items:center}
+.panel{background:#111e;border:1px solid #ffffff44;border-radius:9px;padding:10px}
+#title{font-weight:bold;font-size:18px}
+#stats{position:absolute;top:60px;left:10px;z-index:5;font-size:13px;line-height:1.7}
+#viewerBox{position:absolute;right:10px;top:10px;width:min(43vw,520px);height:min(43vh,340px);z-index:8;background:#111;border:1px solid #aaa;border-radius:10px;overflow:hidden}
+#viewerBox p{margin:0;padding:7px;background:#161616;font-size:12px}
+pnx-viewer{display:block;width:100%;height:calc(100% - 28px);min-height:180px}
+#viewerError{display:none;padding:12px;font-size:13px;color:#ffb6a8}
+#controls{position:absolute;bottom:15px;left:0;right:0;z-index:10;display:flex;justify-content:center;gap:12px;pointer-events:none}
+.control{pointer-events:auto;width:65px;height:65px;border-radius:50%;border:2px solid #ffffff88;background:#172b40dd;color:white;font-size:25px;touch-action:none}
+#hint{position:absolute;bottom:90px;left:0;right:0;text-align:center;font-size:12px;text-shadow:0 2px 3px black;pointer-events:none}
+#hide{position:absolute;right:10px;bottom:15px;z-index:12}
+button{border:0;border-radius:7px;padding:10px;background:#2679dc;color:white;font-weight:bold}
 @media(max-width:650px){
- #viewerWrap{top:auto;bottom:100px;right:8px;width:44vw;height:22vh}
- #stats{top:65px;font-size:12px}
- #status{display:none}
- #top{flex-wrap:wrap}
- #search{max-width:none}
+ #viewerBox{top:auto;bottom:100px;right:8px;width:47vw;height:25vh}
+ #stats{top:58px}
+ #title{font-size:15px}
+ .control{width:58px;height:58px}
 }
 </style>
+
+<!-- Panoramax official hosted bundle -->
+<script src="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@5.2.0/build/cjs/index.js"></script>
+
 </head>
 <body>
+
 <div id="game"></div>
 
 <div id="top">
- <div id="search" class="panel">
-  <input id="place" value="Perth, Western Australia" placeholder="Search any place...">
-  <button id="go">GO</button>
- </div>
- <div id="status" class="panel">Starting WorldDrive…</div>
+ <div class="panel" id="title">WORLD DRIVE</div>
+ <button id="reset">RESET CAR</button>
 </div>
 
 <div id="stats" class="panel">
- <div>Speed: <b id="speed">0</b> km/h</div>
- <div>Location: <b id="location">Perth</b></div>
- <div>Steering: <b id="steer">Straight</b></div>
+ Speed: <b id="speed">0</b> km/h<br>
+ Steering: <b id="steering">Straight</b><br>
+ Imagery: <b id="imageryStatus">Loading viewer…</b>
 </div>
 
-<div id="viewerWrap">
- <iframe id="viewer" title="Panoramax street imagery"
-  allow="fullscreen; geolocation"
-  referrerpolicy="strict-origin-when-cross-origin"></iframe>
- <div id="viewerLabel">REAL STREET IMAGERY — when available</div>
+<div id="viewerBox">
+ <p>REAL STREET IMAGERY · PANORAMAX</p>
+ <pnx-viewer id="panoramax"
+   endpoint="https://api.panoramax.xyz/api">
+ </pnx-viewer>
+ <div id="viewerError">
+ The Panoramax viewer library did not start.
+ <br><br>
+ <a href="https://explore.panoramax.fr/" target="_blank" style="color:#8fc4ff">
+ Open Panoramax separately
+ </a>
+ </div>
 </div>
 
 <div id="hint">W / ↑ accelerate · S / ↓ brake · A D / ← → steer</div>
-<div id="bottom">
+
+<div id="controls">
  <button class="control" id="left">◀</button>
  <button class="control" id="brake">▼</button>
- <button class="control" id="accelerate">▲</button>
+ <button class="control" id="gas">▲</button>
  <button class="control" id="right">▶</button>
 </div>
-<button id="toggle">Hide imagery</button>
+
+<button id="hide">Hide imagery</button>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
+}
 </script>
+
 <script type="module">
 import * as THREE from "three";
 
-const statusEl=document.querySelector("#status");
-const placeInput=document.querySelector("#place");
-const viewer=document.querySelector("#viewer");
-const viewerWrap=document.querySelector("#viewerWrap");
-const speedEl=document.querySelector("#speed");
-const locationEl=document.querySelector("#location");
-const steerEl=document.querySelector("#steer");
-const say=t=>statusEl.textContent=t;
+const game=document.getElementById("game");
+const speedText=document.getElementById("speed");
+const steeringText=document.getElementById("steering");
+const imageryStatus=document.getElementById("imageryStatus");
 
-let scene,camera,renderer,car,road;
-let speed=0,steering=0,worldX=0,worldZ=0;
-let accel=false,brake=false,left=false,right=false;
-let last=performance.now(),running=true;
-const buildings=[],trees=[];
-const clock=new THREE.Clock();
+let scene,camera,renderer,car;
+let speed=0,steer=0,carX=0;
+let gas=false,brake=false,left=false,right=false;
+let last=performance.now();
+const objects=[];
 
-function material(color,roughness=1){
- return new THREE.MeshStandardMaterial({color,roughness});
+function mat(col,rough=1){
+ return new THREE.MeshStandardMaterial({color:col,roughness:rough});
 }
-function makeBox(w,h,d,mat,x,y,z,parent=scene){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
- m.position.set(x,y,z);parent.add(m);return m;
+
+function box(w,h,d,color,x,y,z,parent=scene){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  mat(color)
+ );
+ mesh.position.set(x,y,z);
+ parent.add(mesh);
+ return mesh;
 }
+
 function makeCar(){
- const group=new THREE.Group();
- const bodyMat=material(0x1765bd,.45);
- const glass=material(0x182b3b,.25);
- makeBox(2.05,.65,4,bodyMat,0,.8,0,group);
- makeBox(1.65,.75,1.9,glass,0,1.43,-.25,group);
- makeBox(1.95,.16,1.1,bodyMat,0,1.1,1.15,group);
- const wheelMat=material(0x111111);
- for(const x of [-1.08,1.08])for(const z of [-1.25,1.25]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),wheelMat);
-  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);group.add(wheel);
- }
- const lightMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.6});
- makeBox(.35,.18,.08,lightMat,-.65,.83,2.04,group);
- makeBox(.35,.18,.08,lightMat,.65,.83,2.04,group);
- scene.add(group);return group;
-}
-function addBuilding(x,z){
- const h=5+Math.random()*23,w=5+Math.random()*9,d=6+Math.random()*9;
- const colors=[0xaaa49a,0xb9b5ad,0x888b8c,0xc4b8a4,0x777e80,0xd0c9bd];
- const b=makeBox(w,h,d,material(colors[Math.floor(Math.random()*colors.length)]),x,h/2,z);
- buildings.push(b);
- // Simple rows of windows on the street-facing side
- const winMat=new THREE.MeshStandardMaterial({color:0x456477,metalness:.2,roughness:.3});
- for(let y=2;y<h-1;y+=3){
-  for(let wx=-w/2+1;wx<w/2-0.5;wx+=2){
-   const win=makeBox(.9,1.25,.06,winMat,x+wx,y,z+d/2+.035);
-   win.parent=b;win.position.set(wx,y-h/2,d/2+.035);
+ const g=new THREE.Group();
+ box(2,.65,4,0x1763a7,0,.8,0,g);
+ box(1.65,.75,1.9,0x182e40,0,1.42,-.25,g);
+ box(1.9,.15,1,0x1763a7,0,1.1,1.25,g);
+
+ for(const x of [-1.08,1.08]){
+  for(const z of [-1.25,1.25]){
+   const wheel=new THREE.Mesh(
+    new THREE.CylinderGeometry(.42,.42,.28,18),
+    mat(0x111111)
+   );
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(x,.45,z);
+   g.add(wheel);
   }
  }
+ const light=mat(0xfff1c0);
+ box(.35,.16,.08,0xfff1c0,-.65,.85,2.04,g);
+ box(.35,.16,.08,0xfff1c0,.65,.85,2.04,g);
+ scene.add(g);
+ return g;
 }
-function addTree(x,z){
- const group=new THREE.Group();
- const trunk=makeBox(.35,2,.35,material(0x59402a),0,1,0,group);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,7),material(0x386b3b));
- crown.position.y=3;group.add(crown);
- group.position.set(x,0,z);scene.add(group);trees.push(group);
-}
-function createWorld(){
- scene.background=new THREE.Color(0x91b6d1);
- scene.fog=new THREE.Fog(0x91b6d1,65,260);
- scene.add(new THREE.HemisphereLight(0xc8e3ff,0x6b604c,2));
- const sun=new THREE.DirectionalLight(0xfff1d6,2.2);
- sun.position.set(-50,100,40);scene.add(sun);
- const ground=makeBox(500,.2,700,material(0x66815a),0,-.25,-150);
- road=makeBox(13,.12,700,material(0x333638),0,-.12,-150);
- // road markings
- const lineMat=material(0xe8dfb2);
- for(let z=170;z>-500;z-=12)makeBox(.16,.025,6,lineMat,0,-.045,z);
- // kerbs and footpaths
- for(const x of [-7.2,7.2]){
-  makeBox(.5,.22,700,material(0xb5b2a8),x,-.02,-150);
-  makeBox(3,.12,700,material(0x99958b),x+(x<0?-1.7:1.7),-.04,-150);
+
+function buildWorld(){
+ scene.background=new THREE.Color(0x9bbbd0);
+ scene.fog=new THREE.Fog(0x9bbbd0,80,300);
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x59634b,2));
+
+ const sun=new THREE.DirectionalLight(0xfff0d0,2.2);
+ sun.position.set(-40,80,30);
+ scene.add(sun);
+
+ box(500,.2,700,0x627b53,0,-.25,-150);
+ box(14,.12,700,0x333638,0,-.12,-150);
+
+ for(let z=180;z>-500;z-=12){
+  const mark=box(.17,.025,6,0xe6dfbd,0,-.045,z);
+  objects.push(mark);
  }
- // Buildings and trees along both sides
- for(let z=130;z>-480;z-=24){
+
+ for(const x of [-7.3,7.3]){
+  box(.5,.2,700,0xb4b1a9,x,-.02,-150);
+  box(3,.12,700,0x8c8a83,x+(x<0?-1.8:1.8),-.04,-150);
+ }
+
+ for(let z=150;z>-480;z-=24){
   for(const side of [-1,1]){
-   if(Math.random()>.25)addBuilding(side*(14+Math.random()*13),z+Math.random()*12);
-   if(Math.random()>.35)addTree(side*(9+Math.random()*3),z-8);
+   const x=side*(15+Math.random()*15);
+   if(Math.random()>.2){
+    const h=5+Math.random()*20;
+    const w=5+Math.random()*8;
+    const d=6+Math.random()*8;
+    const building=box(
+     w,h,d,
+     [0xb6afa1,0x999b99,0xc2b9a9,0x777f83][Math.floor(Math.random()*4)],
+     x,h/2,z+Math.random()*12
+    );
+    objects.push(building);
+   }
+   if(Math.random()>.3){
+    const tree=new THREE.Group();
+    box(.35,2,.35,0x59402a,0,1,0,tree);
+    const crown=new THREE.Mesh(
+     new THREE.SphereGeometry(1.5,9,8),
+     mat(0x376a38)
+    );
+    crown.position.y=3;
+    tree.add(crown);
+    tree.position.set(side*(9+Math.random()*3),0,z-8);
+    scene.add(tree);
+    objects.push(tree);
+   }
   }
  }
 }
+
 function init(){
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+
  renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
  renderer.setSize(innerWidth,innerHeight);
- renderer.shadowMap.enabled=true;
- document.querySelector("#game").appendChild(renderer.domElement);
- createWorld();
+ game.appendChild(renderer.domElement);
+
+ buildWorld();
  car=makeCar();
+
  camera.position.set(0,5,9);
- camera.lookAt(0,1,-8);
+ camera.lookAt(0,1,-10);
+
  window.addEventListener("resize",()=>{
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
  });
+
  animate();
 }
+
 function animate(now=performance.now()){
  requestAnimationFrame(animate);
- const dt=Math.min((now-last)/1000,.04);last=now;
- const throttle=accel?1:0;
- const braking=brake?1:0;
- if(throttle)speed+=32*dt;
- else speed-=10*dt;
- if(braking)speed-=65*dt;
+
+ const dt=Math.min((now-last)/1000,.04);
+ last=now;
+
+ if(gas)speed+=30*dt;
+ else speed-=8*dt;
+
+ if(brake)speed-=65*dt;
+
  speed=THREE.MathUtils.clamp(speed,0,120);
- const target=(right?1:0)-(left?1:0);
- steering=THREE.MathUtils.damp(steering,target,7,dt);
- const move=speed/3.6*dt;
- worldX+=steering*move*.75;
- // Keep car on the road
- worldX=THREE.MathUtils.clamp(worldX,-4.8,4.8);
- car.position.set(worldX,0,0);
- car.rotation.y=-steering*.16;
- // Move road scenery towards the car
- for(const b of buildings){b.position.z+=move;if(b.position.z>25)b.position.z-=600;}
- for(const t of trees){t.position.z+=move;if(t.position.z>25)t.position.z-=600;}
- // Move the road markings and roadside strips as a scrolling world
- road.position.z+=move;
- if(road.position.z>150)road.position.z=-150;
- // Camera follow
- camera.position.x=THREE.MathUtils.damp(camera.position.x,worldX*.65,4,dt);
+
+ const wanted=(right?1:0)-(left?1:0);
+ steer=THREE.MathUtils.damp(steer,wanted,6,dt);
+
+ const movement=speed/3.6*dt;
+ carX+=steer*movement*.8;
+ carX=THREE.MathUtils.clamp(carX,-5,5);
+
+ car.position.x=carX;
+ car.rotation.y=-steer*.15;
+
+ for(const obj of objects){
+  obj.position.z+=movement;
+  if(obj.position.z>25)obj.position.z-=600;
+ }
+
+ camera.position.x=THREE.MathUtils.damp(camera.position.x,carX*.65,4,dt);
  camera.position.y=5.2;
  camera.position.z=9;
- camera.lookAt(worldX*.55,1,-12);
+ camera.lookAt(carX*.55,1,-12);
+
  renderer.render(scene,camera);
- speedEl.textContent=Math.round(speed);
- steerEl.textContent=steering<-.2?"Left":steering>.2?"Right":"Straight";
+
+ speedText.textContent=Math.round(speed);
+ steeringText.textContent=steer<-.2?"Left":steer>.2?"Right":"Straight";
 }
+
 const keys={};
+
 window.addEventListener("keydown",e=>{
  keys[e.key.toLowerCase()]=true;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
 });
-window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-function updateKeys(){
- accel=!!(keys.w||keys.arrowup);
- brake=!!(keys.s||keys.arrowdown);
- left=!!(keys.a||keys.arrowleft);
- right=!!(keys.d||keys.arrowright);
- requestAnimationFrame(updateKeys);
-}
-updateKeys();
-function hold(id,setter){
- const el=document.getElementById(id);
- const on=e=>{e.preventDefault();setter(true);el.setPointerCapture?.(e.pointerId)};
- const off=e=>{e.preventDefault();setter(false)};
- el.addEventListener("pointerdown",on);
- el.addEventListener("pointerup",off);
- el.addEventListener("pointercancel",off);
- el.addEventListener("lostpointercapture",off);
-}
-hold("left",v=>left=v);hold("right",v=>right=v);
-hold("accelerate",v=>accel=v);hold("brake",v=>brake=v);
 
-document.querySelector("#toggle").onclick=()=>{
- const hidden=viewerWrap.style.display==="none";
- viewerWrap.style.display=hidden?"block":"none";
- document.querySelector("#toggle").textContent=hidden?"Hide imagery":"Show imagery";
+window.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+function keyboard(){
+ gas=gas||!!(keys.w||keys.arrowup);
+ brake=brake||!!(keys.s||keys.arrowdown);
+ left=left||!!(keys.a||keys.arrowleft);
+ right=right||!!(keys.d||keys.arrowright);
+ requestAnimationFrame(keyboard);
+}
+keyboard();
+
+function bindButton(id,fn){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  fn(true);
+  el.setPointerCapture(e.pointerId);
+ });
+ const release=e=>{
+  e.preventDefault();
+  fn(false);
+ };
+ el.addEventListener("pointerup",release);
+ el.addEventListener("pointercancel",release);
+ el.addEventListener("lostpointercapture",release);
+}
+
+bindButton("left",v=>left=v);
+bindButton("right",v=>right=v);
+bindButton("gas",v=>gas=v);
+bindButton("brake",v=>brake=v);
+
+document.getElementById("reset").onclick=()=>{
+ speed=0;
+ steer=0;
+ carX=0;
+ car.position.set(0,0,0);
 };
 
-// Search a real place, then ask the Panoramax public catalogue for nearby photos.
-async function searchPlace(){
- const query=placeInput.value.trim();
- if(!query)return;
- say("Finding location…");
- document.querySelector("#go").disabled=true;
- try{
-  const geoURL="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="+encodeURIComponent(query);
-  const geoResponse=await fetch(geoURL,{headers:{"Accept":"application/json"}});
-  if(!geoResponse.ok)throw new Error("Location search failed ("+geoResponse.status+").");
-  const geo=await geoResponse.json();
-  if(!geo.length)throw new Error("Couldn't find that place. Try a suburb, town or street.");
-  const lat=Number(geo[0].lat),lon=Number(geo[0].lon);
-  locationEl.textContent=geo[0].name.split(",")[0];
-  say("Searching for real street photos…");
-  const params=new URLSearchParams({
-   place_position:lon+","+lat,
-   place_distance:"0-10000",
-   place_fov_tolerance:"180",
-   limit:"50"
-  });
-  const apiURL="https://api.panoramax.xyz/api/search?"+params.toString();
-  const response=await fetch(apiURL,{headers:{"Accept":"application/geo+json"}});
-  if(!response.ok)throw new Error("Panoramax catalogue returned "+response.status+".");
-  const data=await response.json();
-  const features=data.features||[];
-  if(!features.length){
-   viewer.src="https://api.panoramax.xyz/#focus=map&map=14/"+lat+"/"+lon;
-   say("Location found. No nearby Panoramax photos were returned. Showing the map instead.");
-   return;
-  }
-  const feature=features[0];
-  const id=feature.id||feature.properties?.id;
-  if(!id)throw new Error("Photos were found, but the catalogue did not return a picture ID.");
-  viewer.src="https://api.panoramax.xyz/#focus=pic&pic="+encodeURIComponent(id);
-  say("Found "+features.length+" real photo(s). Opened the nearest result.");
- }catch(err){
-  say(err.message+" You can still drive in the 3D scene.");
-  console.error(err);
- }finally{
-  document.querySelector("#go").disabled=false;
- }
-}
-document.querySelector("#go").addEventListener("click",searchPlace);
-placeInput.addEventListener("keydown",e=>{if(e.key==="Enter")searchPlace()});
+const viewerBox=document.getElementById("viewerBox");
+document.getElementById("hide").onclick=()=>{
+ const hidden=viewerBox.style.display==="none";
+ viewerBox.style.display=hidden?"block":"none";
+ document.getElementById("hide").textContent=hidden?"Hide imagery":"Show imagery";
+};
+
 init();
-viewer.src="https://api.panoramax.xyz/#focus=map&map=12/-31.9523/115.8613";
-say("Ready. Search for a real place to find street photos.");
+
+// Detect whether the Panoramax custom element was registered.
+let attempts=0;
+const checkViewer=setInterval(()=>{
+ attempts++;
+ if(customElements.get("pnx-viewer")){
+  imageryStatus.textContent="Viewer loaded";
+  clearInterval(checkViewer);
+ }else if(attempts>20){
+  imageryStatus.textContent="Library failed";
+  document.getElementById("viewerError").style.display="block";
+  clearInterval(checkViewer);
+ }
+},500);
+
 </script>
 </body>
 </html>
