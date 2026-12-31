@@ -3,327 +3,128 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>WorldDrive</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#101820">
+<title>WorldDrive — Real Street Explorer</title>
+
+<!-- Official Panoramax hosted viewer bundle -->
+<script
+  src="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@5.0.0/build/cjs/index_photoviewer.js"
+  onerror="document.documentElement.classList.add('library-error')">
+</script>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
-#game{position:absolute;inset:0}
-canvas{display:block}
-#top{position:absolute;top:10px;left:10px;z-index:10;display:flex;gap:8px;align-items:center}
-.panel{background:#111e;border:1px solid #ffffff44;border-radius:9px;padding:10px}
-#title{font-weight:bold;font-size:18px}
-#stats{position:absolute;top:60px;left:10px;z-index:5;font-size:13px;line-height:1.7}
-#viewerBox{position:absolute;right:10px;top:10px;width:min(43vw,520px);height:min(43vh,340px);z-index:8;background:#111;border:1px solid #aaa;border-radius:10px;overflow:hidden}
-#viewerBox p{margin:0;padding:7px;background:#161616;font-size:12px}
-pnx-viewer{display:block;width:100%;height:calc(100% - 28px);min-height:180px}
-#viewerError{display:none;padding:12px;font-size:13px;color:#ffb6a8}
-#controls{position:absolute;bottom:15px;left:0;right:0;z-index:10;display:flex;justify-content:center;gap:12px;pointer-events:none}
-.control{pointer-events:auto;width:65px;height:65px;border-radius:50%;border:2px solid #ffffff88;background:#172b40dd;color:white;font-size:25px;touch-action:none}
-#hint{position:absolute;bottom:90px;left:0;right:0;text-align:center;font-size:12px;text-shadow:0 2px 3px black;pointer-events:none}
-#hide{position:absolute;right:10px;bottom:15px;z-index:12}
-button{border:0;border-radius:7px;padding:10px;background:#2679dc;color:white;font-weight:bold}
-@media(max-width:650px){
- #viewerBox{top:auto;bottom:100px;right:8px;width:47vw;height:25vh}
- #stats{top:58px}
- #title{font-size:15px}
- .control{width:58px;height:58px}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+header{height:58px;flex-shrink:0;background:#111b27;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #ffffff20;z-index:5}
+.brand{font-size:19px;font-weight:800;letter-spacing:1px}
+.brand span{color:#58b5ff}
+#status{font-size:12px;color:#a9bac9}
+main{position:relative;flex:1;min-height:0}
+pnx-viewer{display:block;width:100%;height:100%;min-height:300px;background:#17232d}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#17232d;color:#ddd;text-align:center;padding:25px;z-index:2;pointer-events:none}
+#fallback{display:none;position:absolute;inset:0;z-index:4;background:#17232d;padding:25px;text-align:center;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.library-error #fallback{display:flex}
+.library-error #loading{display:none}
+a{color:#80c8ff}
+#footer{flex-shrink:0;background:#111b27;padding:9px 14px;font-size:12px;color:#aebdca;display:flex;justify-content:space-between;gap:10px}
+button{border:0;border-radius:7px;padding:10px 13px;background:#2479c9;color:white;font-weight:bold;font-size:13px}
+@media(max-width:600px){
+ header{height:52px;padding:0 10px}
+ .brand{font-size:16px}
+ #status{font-size:10px}
+ #footer{font-size:10px}
 }
 </style>
-
-<!-- Panoramax official hosted bundle -->
-<script src="https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@5.2.0/build/cjs/index.js"></script>
-
 </head>
+
 <body>
+<div id="app">
 
-<div id="game"></div>
+<header>
+  <div class="brand">WORLD<span>DRIVE</span></div>
+  <div id="status">Connecting to real street imagery…</div>
+</header>
 
-<div id="top">
- <div class="panel" id="title">WORLD DRIVE</div>
- <button id="reset">RESET CAR</button>
+<main>
+  <!-- Panoramax provides the real photos, map and sequence navigation -->
+  <pnx-viewer
+    id="streetViewer"
+    endpoint="https://api.panoramax.xyz/api"
+    lang="en">
+  </pnx-viewer>
+
+  <div id="loading">
+    <div>
+      <h2>Loading real-world imagery</h2>
+      <p>Connecting to Panoramax. This can take a few seconds.</p>
+    </div>
+  </div>
+
+  <div id="fallback">
+    <h2>Street viewer could not load</h2>
+    <p id="errorText">The Panoramax library or its imagery service could not be reached.</p>
+    <a href="https://explore.panoramax.fr/" target="_blank" rel="noopener">
+      Open the official Panoramax viewer
+    </a>
+    <button onclick="location.reload()">Try again</button>
+  </div>
+</main>
+
+<div id="footer">
+  <span>Real submitted street photographs · Panoramax</span>
+  <span>Move between available photographs using the viewer controls.</span>
 </div>
 
-<div id="stats" class="panel">
- Speed: <b id="speed">0</b> km/h<br>
- Steering: <b id="steering">Straight</b><br>
- Imagery: <b id="imageryStatus">Loading viewer…</b>
 </div>
 
-<div id="viewerBox">
- <p>REAL STREET IMAGERY · PANORAMAX</p>
- <pnx-viewer id="panoramax"
-   endpoint="https://api.panoramax.xyz/api">
- </pnx-viewer>
- <div id="viewerError">
- The Panoramax viewer library did not start.
- <br><br>
- <a href="https://explore.panoramax.fr/" target="_blank" style="color:#8fc4ff">
- Open Panoramax separately
- </a>
- </div>
-</div>
+<script>
+const viewer=document.getElementById("streetViewer");
+const loading=document.getElementById("loading");
+const status=document.getElementById("status");
+const fallback=document.getElementById("fallback");
+const errorText=document.getElementById("errorText");
 
-<div id="hint">W / ↑ accelerate · S / ↓ brake · A D / ← → steer</div>
+let ready=false;
 
-<div id="controls">
- <button class="control" id="left">◀</button>
- <button class="control" id="brake">▼</button>
- <button class="control" id="gas">▲</button>
- <button class="control" id="right">▶</button>
-</div>
-
-<button id="hide">Hide imagery</button>
-
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
- }
-}
-</script>
-
-<script type="module">
-import * as THREE from "three";
-
-const game=document.getElementById("game");
-const speedText=document.getElementById("speed");
-const steeringText=document.getElementById("steering");
-const imageryStatus=document.getElementById("imageryStatus");
-
-let scene,camera,renderer,car;
-let speed=0,steer=0,carX=0;
-let gas=false,brake=false,left=false,right=false;
-let last=performance.now();
-const objects=[];
-
-function mat(col,rough=1){
- return new THREE.MeshStandardMaterial({color:col,roughness:rough});
+function showError(message){
+  loading.style.display="none";
+  fallback.style.display="flex";
+  errorText.textContent=message;
+  status.textContent="Viewer unavailable";
 }
 
-function box(w,h,d,color,x,y,z,parent=scene){
- const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),
-  mat(color)
- );
- mesh.position.set(x,y,z);
- parent.add(mesh);
- return mesh;
-}
-
-function makeCar(){
- const g=new THREE.Group();
- box(2,.65,4,0x1763a7,0,.8,0,g);
- box(1.65,.75,1.9,0x182e40,0,1.42,-.25,g);
- box(1.9,.15,1,0x1763a7,0,1.1,1.25,g);
-
- for(const x of [-1.08,1.08]){
-  for(const z of [-1.25,1.25]){
-   const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(.42,.42,.28,18),
-    mat(0x111111)
-   );
-   wheel.rotation.z=Math.PI/2;
-   wheel.position.set(x,.45,z);
-   g.add(wheel);
-  }
- }
- const light=mat(0xfff1c0);
- box(.35,.16,.08,0xfff1c0,-.65,.85,2.04,g);
- box(.35,.16,.08,0xfff1c0,.65,.85,2.04,g);
- scene.add(g);
- return g;
-}
-
-function buildWorld(){
- scene.background=new THREE.Color(0x9bbbd0);
- scene.fog=new THREE.Fog(0x9bbbd0,80,300);
-
- scene.add(new THREE.HemisphereLight(0xffffff,0x59634b,2));
-
- const sun=new THREE.DirectionalLight(0xfff0d0,2.2);
- sun.position.set(-40,80,30);
- scene.add(sun);
-
- box(500,.2,700,0x627b53,0,-.25,-150);
- box(14,.12,700,0x333638,0,-.12,-150);
-
- for(let z=180;z>-500;z-=12){
-  const mark=box(.17,.025,6,0xe6dfbd,0,-.045,z);
-  objects.push(mark);
- }
-
- for(const x of [-7.3,7.3]){
-  box(.5,.2,700,0xb4b1a9,x,-.02,-150);
-  box(3,.12,700,0x8c8a83,x+(x<0?-1.8:1.8),-.04,-150);
- }
-
- for(let z=150;z>-480;z-=24){
-  for(const side of [-1,1]){
-   const x=side*(15+Math.random()*15);
-   if(Math.random()>.2){
-    const h=5+Math.random()*20;
-    const w=5+Math.random()*8;
-    const d=6+Math.random()*8;
-    const building=box(
-     w,h,d,
-     [0xb6afa1,0x999b99,0xc2b9a9,0x777f83][Math.floor(Math.random()*4)],
-     x,h/2,z+Math.random()*12
-    );
-    objects.push(building);
-   }
-   if(Math.random()>.3){
-    const tree=new THREE.Group();
-    box(.35,2,.35,0x59402a,0,1,0,tree);
-    const crown=new THREE.Mesh(
-     new THREE.SphereGeometry(1.5,9,8),
-     mat(0x376a38)
-    );
-    crown.position.y=3;
-    tree.add(crown);
-    tree.position.set(side*(9+Math.random()*3),0,z-8);
-    scene.add(tree);
-    objects.push(tree);
-   }
-  }
- }
-}
-
-function init(){
- scene=new THREE.Scene();
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
-
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
- renderer.setSize(innerWidth,innerHeight);
- game.appendChild(renderer.domElement);
-
- buildWorld();
- car=makeCar();
-
- camera.position.set(0,5,9);
- camera.lookAt(0,1,-10);
-
- window.addEventListener("resize",()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
- });
-
- animate();
-}
-
-function animate(now=performance.now()){
- requestAnimationFrame(animate);
-
- const dt=Math.min((now-last)/1000,.04);
- last=now;
-
- if(gas)speed+=30*dt;
- else speed-=8*dt;
-
- if(brake)speed-=65*dt;
-
- speed=THREE.MathUtils.clamp(speed,0,120);
-
- const wanted=(right?1:0)-(left?1:0);
- steer=THREE.MathUtils.damp(steer,wanted,6,dt);
-
- const movement=speed/3.6*dt;
- carX+=steer*movement*.8;
- carX=THREE.MathUtils.clamp(carX,-5,5);
-
- car.position.x=carX;
- car.rotation.y=-steer*.15;
-
- for(const obj of objects){
-  obj.position.z+=movement;
-  if(obj.position.z>25)obj.position.z-=600;
- }
-
- camera.position.x=THREE.MathUtils.damp(camera.position.x,carX*.65,4,dt);
- camera.position.y=5.2;
- camera.position.z=9;
- camera.lookAt(carX*.55,1,-12);
-
- renderer.render(scene,camera);
-
- speedText.textContent=Math.round(speed);
- steeringText.textContent=steer<-.2?"Left":steer>.2?"Right":"Straight";
-}
-
-const keys={};
-
-window.addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
- if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+viewer.addEventListener("ready",()=>{
+  ready=true;
+  loading.style.display="none";
+  status.textContent="Real street viewer ready";
 });
 
-window.addEventListener("keyup",e=>{
- keys[e.key.toLowerCase()]=false;
+viewer.addEventListener("broken",()=>{
+  showError("Panoramax reported a loading error. Check your connection or try its official viewer.");
 });
 
-function keyboard(){
- gas=gas||!!(keys.w||keys.arrowup);
- brake=brake||!!(keys.s||keys.arrowdown);
- left=left||!!(keys.a||keys.arrowleft);
- right=right||!!(keys.d||keys.arrowright);
- requestAnimationFrame(keyboard);
-}
-keyboard();
+// Detect whether the custom element was registered.
+customElements.whenDefined("pnx-viewer").then(()=>{
+  status.textContent="Viewer library loaded · Loading imagery…";
+}).catch(()=>{
+  showError("The Panoramax viewer component could not be registered.");
+});
 
-function bindButton(id,fn){
- const el=document.getElementById(id);
- el.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  fn(true);
-  el.setPointerCapture(e.pointerId);
- });
- const release=e=>{
-  e.preventDefault();
-  fn(false);
- };
- el.addEventListener("pointerup",release);
- el.addEventListener("pointercancel",release);
- el.addEventListener("lostpointercapture",release);
-}
+// If the CDN or API never responds, show a useful fallback.
+setTimeout(()=>{
+  if(!ready && !fallback.style.display){
+    status.textContent="Still waiting for imagery…";
+  }
+},10000);
 
-bindButton("left",v=>left=v);
-bindButton("right",v=>right=v);
-bindButton("gas",v=>gas=v);
-bindButton("brake",v=>brake=v);
-
-document.getElementById("reset").onclick=()=>{
- speed=0;
- steer=0;
- carX=0;
- car.position.set(0,0,0);
-};
-
-const viewerBox=document.getElementById("viewerBox");
-document.getElementById("hide").onclick=()=>{
- const hidden=viewerBox.style.display==="none";
- viewerBox.style.display=hidden?"block":"none";
- document.getElementById("hide").textContent=hidden?"Hide imagery":"Show imagery";
-};
-
-init();
-
-// Detect whether the Panoramax custom element was registered.
-let attempts=0;
-const checkViewer=setInterval(()=>{
- attempts++;
- if(customElements.get("pnx-viewer")){
-  imageryStatus.textContent="Viewer loaded";
-  clearInterval(checkViewer);
- }else if(attempts>20){
-  imageryStatus.textContent="Library failed";
-  document.getElementById("viewerError").style.display="block";
-  clearInterval(checkViewer);
- }
-},500);
-
+setTimeout(()=>{
+  if(!ready && getComputedStyle(fallback).display==="none"){
+    showError("The viewer did not finish loading. The external library or imagery server may be unavailable.");
+  }
+},30000);
 </script>
+
 </body>
 </html>
